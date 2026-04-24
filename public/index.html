@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resolver Problemas Matemáticos</title>
+    <style>
+      :root {
+        --bg-1: #f7f8ff;
+        --bg-2: #eef1ff;
+        --card: #ffffff;
+        --text: #1f2440;
+        --muted: #6b7397;
+        --primary: #5b6cff;
+        --primary-hover: #4657ec;
+        --border: #e2e7ff;
+        --ok-bg: #f3f6ff;
+        --ok-border: #cfd8ff;
+        --error-bg: #fff1f1;
+        --error-border: #ffd2d2;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        font-family: "Inter", "Segoe UI", Arial, sans-serif;
+        color: var(--text);
+        background: linear-gradient(145deg, var(--bg-1), var(--bg-2));
+      }
+
+      .container {
+        width: 100%;
+        max-width: 560px;
+        background: var(--card);
+        border-radius: 24px;
+        box-shadow: 0 20px 45px rgba(45, 61, 143, 0.12);
+        border: 1px solid var(--border);
+        padding: 28px;
+      }
+
+      h1 {
+        margin: 0 0 18px;
+        font-size: 1.5rem;
+        line-height: 1.2;
+      }
+
+      .subtitle {
+        margin: 0 0 24px;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      .field {
+        margin-bottom: 14px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        font-size: 0.92rem;
+      }
+
+      input,
+      select {
+        width: 100%;
+        border: 1px solid var(--border);
+        background: #fff;
+        border-radius: 14px;
+        padding: 13px 14px;
+        font-size: 0.98rem;
+        color: var(--text);
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+
+      input:focus,
+      select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(91, 108, 255, 0.16);
+      }
+
+      button {
+        margin-top: 6px;
+        width: 100%;
+        border: 0;
+        border-radius: 14px;
+        padding: 14px;
+        font-weight: 700;
+        font-size: 1rem;
+        color: #fff;
+        background: var(--primary);
+        cursor: pointer;
+        transition: transform 0.08s, background-color 0.2s;
+      }
+
+      button:hover {
+        background: var(--primary-hover);
+      }
+
+      button:active {
+        transform: translateY(1px);
+      }
+
+      .result-box,
+      .error-box {
+        margin-top: 18px;
+        border-radius: 16px;
+        padding: 14px 16px;
+        border: 1px solid transparent;
+      }
+
+      .result-box {
+        background: var(--ok-bg);
+        border-color: var(--ok-border);
+      }
+
+      .error-box {
+        background: var(--error-bg);
+        border-color: var(--error-border);
+        color: #9b2d2d;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .result-item {
+        margin: 6px 0;
+      }
+
+      .result-label {
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <h1>Resolver Problemas Matemáticos</h1>
+      <p class="subtitle">Preencha os dados e calcule automaticamente pela sua API.</p>
+
+      <form id="problema-form">
+        <div class="field">
+          <label for="tipo">Tipo</label>
+          <select id="tipo" required>
+            <option value="equacao2">Equação do 2º grau</option>
+            <option value="derivada">Derivada</option>
+            <option value="regra3">Regra de 3</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="titulo">Título</label>
+          <input id="titulo" type="text" placeholder="Ex: Bhaskara exercício 1" required />
+        </div>
+
+        <div class="field">
+          <label for="expressao">Expressão</label>
+          <input id="expressao" type="text" placeholder='Ex: "1,-3,2" ou "3x^2"' required />
+        </div>
+
+        <div class="field">
+          <label for="usuarioId">Usuário ID</label>
+          <input id="usuarioId" type="number" min="1" placeholder="Ex: 1" required />
+        </div>
+
+        <button type="submit">Calcular</button>
+      </form>
+
+      <section id="result-box" class="result-box hidden"></section>
+      <section id="error-box" class="error-box hidden"></section>
+    </main>
+
+    <script>
+      const API_URL = "http://localhost:3000/problemas";
+
+      const form = document.getElementById("problema-form");
+      const resultBox = document.getElementById("result-box");
+      const errorBox = document.getElementById("error-box");
+
+      function limparFeedback() {
+        resultBox.classList.add("hidden");
+        errorBox.classList.add("hidden");
+        resultBox.innerHTML = "";
+        errorBox.textContent = "";
+      }
+
+      function mostrarErro(mensagem) {
+        errorBox.textContent = mensagem;
+        errorBox.classList.remove("hidden");
+      }
+
+      function mostrarResultado(problema) {
+        resultBox.innerHTML = `
+          <div class="result-item"><span class="result-label">Título:</span> ${problema.titulo}</div>
+          <div class="result-item"><span class="result-label">Tipo:</span> ${problema.tipo}</div>
+          <div class="result-item"><span class="result-label">Expressão:</span> ${problema.expressao}</div>
+          <div class="result-item"><span class="result-label">Resultado:</span> ${problema.resultado}</div>
+        `;
+        resultBox.classList.remove("hidden");
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        limparFeedback();
+
+        const payload = {
+          titulo: document.getElementById("titulo").value.trim(),
+          tipo: document.getElementById("tipo").value,
+          expressao: document.getElementById("expressao").value.trim(),
+          usuarioId: Number(document.getElementById("usuarioId").value),
+        };
+
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          const data = await response.json().catch(() => ({}));
+
+          if (!response.ok) {
+            throw new Error(data.erro || "Não foi possível calcular o problema.");
+          }
+
+          mostrarResultado(data);
+        } catch (error) {
+          mostrarErro(error.message || "Erro inesperado ao conectar na API.");
+        }
+      });
+    </script>
+  </body>
+</html>
